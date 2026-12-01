@@ -1,4 +1,4 @@
-/rust/target/
+/target/
 # puzzle inputs and examples stay out of the repo (AoC asks not to publish them)
 /inputs/
 *:Zone.Identifier

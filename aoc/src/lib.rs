@@ -24,11 +24,7 @@ fn input_path(package_dir: &str, day: &str, example: Option<u32>) -> PathBuf {
         .to_str()
         .expect("directory name should be valid UTF-8");
 
-    let repo_root = path
-        .parent()
-        .expect("package_dir should have a parent")
-        .parent()
-        .expect("package_dir's parent should have a parent");
+    let repo_root = path.parent().expect("package_dir should have a parent");
 
     let fname = match example {
         None => format!("{day}.txt"),

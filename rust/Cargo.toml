@@ -1,0 +1,11 @@
+[workspace]
+members = ["aoc", "20*"]
+resolver = "3"
+
+
+[profile.release]
+overflow-checks = true
+
+[workspace.lints.clippy]
+# a statement that returns nothing should end in `;`
+semicolon_if_nothing_returned = "warn"

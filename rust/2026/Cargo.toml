@@ -1,0 +1,11 @@
+[package]
+name = "aoc2026"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+aoc = { version = "0.1.0", path = "../aoc" }
+itertools = "0.15.0"
+
+[lints]
+workspace = true

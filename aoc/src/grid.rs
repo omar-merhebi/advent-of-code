@@ -1,0 +1,306 @@
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Position {
+    pub row: usize,
+    pub col: usize,
+}
+
+impl Position {
+    pub fn step(self, offset: Offset) -> Option<Self> {
+        let row = self.row.checked_add_signed(offset.row)?;
+        let col = self.col.checked_add_signed(offset.col)?;
+        Some(Self { row, col })
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Offset {
+    pub row: isize,
+    pub col: isize,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Dir4 {
+    North,
+    East,
+    South,
+    West,
+}
+
+impl Dir4 {
+    pub const ALL: [Dir4; 4] = [Self::North, Self::East, Self::South, Self::West];
+
+    pub fn offset(self) -> Offset {
+        match self {
+            Self::North => Offset { row: -1, col: 0 },
+            Self::East => Offset { row: 0, col: 1 },
+            Self::South => Offset { row: 1, col: 0 },
+            Self::West => Offset { row: 0, col: -1 },
+        }
+    }
+
+    pub fn turn_right(self) -> Self {
+        match self {
+            Self::North => Self::East,
+            Self::East => Self::South,
+            Self::South => Self::West,
+            Self::West => Self::North,
+        }
+    }
+
+    pub fn turn_left(self) -> Self {
+        match self {
+            Self::North => Self::West,
+            Self::East => Self::North,
+            Self::South => Self::East,
+            Self::West => Self::South,
+        }
+    }
+
+    fn repeat_turn(self, turn: impl Fn(Self) -> Self, times: usize) -> Self {
+        let net_turns = times % Self::ALL.len();
+        (0..net_turns).fold(self, |direction, _| turn(direction))
+    }
+
+    pub fn turn_right_by(self, times: usize) -> Self {
+        self.repeat_turn(Self::turn_right, times)
+    }
+
+    pub fn turn_left_by(self, times: usize) -> Self {
+        self.repeat_turn(Self::turn_left, times)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Dir8 {
+    North,
+    NorthEast,
+    East,
+    SouthEast,
+    South,
+    SouthWest,
+    West,
+    NorthWest,
+}
+
+impl Dir8 {
+    pub const ALL: [Dir8; 8] = [
+        Self::North,
+        Self::NorthEast,
+        Self::East,
+        Self::SouthEast,
+        Self::South,
+        Self::SouthWest,
+        Self::West,
+        Self::NorthWest,
+    ];
+
+    pub fn offset(self) -> Offset {
+        match self {
+            Self::North => Offset { row: -1, col: 0 },
+            Self::NorthEast => Offset { row: -1, col: 1 },
+            Self::East => Offset { row: 0, col: 1 },
+            Self::SouthEast => Offset { row: 1, col: 1 },
+            Self::South => Offset { row: 1, col: 0 },
+            Self::SouthWest => Offset { row: 1, col: -1 },
+            Self::West => Offset { row: 0, col: -1 },
+            Self::NorthWest => Offset { row: -1, col: -1 },
+        }
+    }
+
+    pub fn turn_right(self) -> Self {
+        match self {
+            Self::North => Self::NorthEast,
+            Self::NorthEast => Self::East,
+            Self::East => Self::SouthEast,
+            Self::SouthEast => Self::South,
+            Self::South => Self::SouthWest,
+            Self::SouthWest => Self::West,
+            Self::West => Self::NorthWest,
+            Self::NorthWest => Self::North,
+        }
+    }
+
+    pub fn turn_left(self) -> Self {
+        match self {
+            Self::North => Self::NorthWest,
+            Self::NorthEast => Self::North,
+            Self::East => Self::NorthEast,
+            Self::SouthEast => Self::East,
+            Self::South => Self::SouthEast,
+            Self::SouthWest => Self::South,
+            Self::West => Self::SouthWest,
+            Self::NorthWest => Self::West,
+        }
+    }
+
+    fn repeat_turn(self, turn: impl Fn(Self) -> Self, times: usize) -> Self {
+        let net_turns = times % Self::ALL.len();
+        (0..net_turns).fold(self, |direction, _| turn(direction))
+    }
+
+    pub fn turn_right_by(self, times: usize) -> Self {
+        self.repeat_turn(Self::turn_right, times)
+    }
+
+    pub fn turn_left_by(self, times: usize) -> Self {
+        self.repeat_turn(Self::turn_left, times)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Grid<T> {
+    cells: Vec<T>,
+    width: usize,
+    height: usize,
+}
+
+impl<T> Grid<T> {
+    pub fn parse(input: &str, parse_cell: impl Fn(u8) -> T) -> Self {
+        let height = input.lines().count();
+        let width = input.lines().next().map_or(0, str::len);
+        let all_same_len = input.lines().all(|line| line.len() == width);
+        assert!(
+            all_same_len,
+            "All lines of the input grid must be as long as the first line (first line width is {width})"
+        );
+
+        let cells = input.lines().flat_map(str::bytes).map(parse_cell).collect();
+        Self {
+            cells,
+            width,
+            height,
+        }
+    }
+
+    pub fn get(&self, position: Position) -> Option<&T> {
+        if position.col >= self.width || position.row >= self.height {
+            return None;
+        }
+        let idx = position.row * self.width + position.col;
+        self.cells.get(idx)
+    }
+}
+
+pub fn find_byte(input: &str, byte: u8) -> Option<Position> {
+    input.lines().enumerate().find_map(|(row, line)| {
+        line.bytes()
+            .enumerate()
+            .find_map(|(col, cell)| (cell == byte).then_some(Position { row, col }))
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use itertools::Itertools;
+    use std::convert::identity;
+
+    const SMALL_GRID: &str = "abc\ndef";
+    const RAGGED: &str = "abc\nde";
+
+    #[test]
+    fn get_returns_cell_at_position() {
+        let first_cell_pos = Position { row: 0, col: 0 };
+        let first_cell_second_row_pos = Position { row: 1, col: 0 };
+        let last_cell_pos = Position { row: 1, col: 2 };
+
+        let grid = Grid::parse(SMALL_GRID, identity);
+
+        let first_cell = grid.get(first_cell_pos);
+        let first_cell_second_row = grid.get(first_cell_second_row_pos);
+        let last_cell = grid.get(last_cell_pos);
+        assert_eq!(first_cell, Some(&b'a'));
+        assert_eq!(first_cell_second_row, Some(&b'd'));
+        assert_eq!(last_cell, Some(&b'f'));
+    }
+
+    #[test]
+    fn get_returns_none_off_grid() {
+        let col_too_large_pos = Position { row: 0, col: 3 };
+        let row_too_large_pos = Position { row: 2, col: 0 };
+
+        let grid = Grid::parse(SMALL_GRID, identity);
+
+        let col_too_large = grid.get(col_too_large_pos);
+        let row_too_large = grid.get(row_too_large_pos);
+        assert_eq!(col_too_large, None);
+        assert_eq!(row_too_large, None);
+    }
+
+    #[test]
+    #[should_panic(expected = "must be as long as the first line")]
+    fn parse_panics_on_ragged_input() {
+        Grid::parse(RAGGED, identity);
+    }
+
+    #[test]
+    fn step_returns_none_past_zero() {
+        let pos = Position { row: 0, col: 0 };
+
+        // turn north from row 0
+        assert_eq!(pos.step(Dir4::North.offset()), None);
+
+        // turn west from col 0
+        assert_eq!(pos.step(Dir4::West.offset()), None);
+    }
+
+    #[test]
+    fn step_applies_diagonal_offset() {
+        let pos = Position { row: 1, col: 1 };
+        let expected = Position { row: 2, col: 2 };
+
+        assert_eq!(pos.step(Dir8::SouthEast.offset()), Some(expected));
+    }
+
+    #[test]
+    fn turn_right_follows_all_order() {
+        for (current, next) in Dir4::ALL.into_iter().circular_tuple_windows() {
+            assert_eq!(current.turn_right(), next);
+        }
+        for (current, next) in Dir8::ALL.into_iter().circular_tuple_windows() {
+            assert_eq!(current.turn_right(), next);
+        }
+    }
+
+    #[test]
+    fn turn_left_undoes_turn_right() {
+        for dir in Dir4::ALL {
+            assert_eq!(dir.turn_right().turn_left(), dir);
+        }
+        for dir in Dir8::ALL {
+            assert_eq!(dir.turn_right().turn_left(), dir);
+        }
+    }
+
+    #[test]
+    fn turn_by_count_matches_repeated_turns() {
+        // turning by ALL.len() in either direction returns the same direction
+        // turning by 1 equals the plain turn
+        for dir in Dir4::ALL {
+            assert_eq!(dir.turn_right_by(Dir4::ALL.len()), dir);
+            assert_eq!(dir.turn_left_by(Dir4::ALL.len()), dir);
+            assert_eq!(dir.turn_right_by(1), dir.turn_right());
+            assert_eq!(dir.turn_left_by(1), dir.turn_left());
+        }
+
+        for dir in Dir8::ALL {
+            assert_eq!(dir.turn_right_by(Dir8::ALL.len()), dir);
+            assert_eq!(dir.turn_left_by(Dir8::ALL.len()), dir);
+            assert_eq!(dir.turn_right_by(1), dir.turn_right());
+            assert_eq!(dir.turn_left_by(1), dir.turn_left());
+        }
+    }
+
+    #[test]
+    fn find_byte_returns_first_position() {
+        assert_eq!(
+            find_byte(SMALL_GRID, b'e'),
+            Some(Position { row: 1, col: 1 })
+        );
+    }
+
+    #[test]
+    fn find_byte_returns_none_when_absent() {
+        assert_eq!(find_byte(SMALL_GRID, b'g'), None);
+    }
+}

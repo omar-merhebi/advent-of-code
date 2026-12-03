@@ -1,3 +1,5 @@
+pub mod grid;
+
 use clap::Parser;
 use std::fmt::Display;
 use std::path::{Path, PathBuf};

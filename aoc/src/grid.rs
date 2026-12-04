@@ -10,12 +10,57 @@ impl Position {
         let col = self.col.checked_add_signed(offset.col)?;
         Some(Self { row, col })
     }
+
+    pub fn offset_to(self, target: Position) -> Offset {
+        let row = to_signed(self.row);
+        let col = to_signed(self.col);
+        let target_row = to_signed(target.row);
+        let target_col = to_signed(target.col);
+
+        Offset {
+            row: target_row - row,
+            col: target_col - col,
+        }
+    }
+}
+
+fn to_signed(num: usize) -> isize {
+    isize::try_from(num).expect("the grid vec cannot exceed isize::MAX bytes")
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Offset {
     pub row: isize,
     pub col: isize,
+}
+
+impl Offset {
+    pub fn rotate_right(self) -> Self {
+        Self {
+            row: self.col,
+            col: -self.row,
+        }
+    }
+
+    pub fn rotate_left(self) -> Self {
+        Self {
+            row: -self.col,
+            col: self.row,
+        }
+    }
+
+    fn repeat_rotation(self, rotate: impl Fn(Self) -> Self, times: usize) -> Self {
+        let net_turns = times % 4;
+        (0..net_turns).fold(self, |offset, _| rotate(offset))
+    }
+
+    pub fn rotate_right_by(self, times: usize) -> Self {
+        self.repeat_rotation(Self::rotate_right, times)
+    }
+
+    pub fn rotate_left_by(self, times: usize) -> Self {
+        self.repeat_rotation(Self::rotate_left, times)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -155,6 +200,14 @@ pub struct Grid<T> {
 }
 
 impl<T> Grid<T> {
+    pub fn width(&self) -> usize {
+        self.width
+    }
+
+    pub fn height(&self) -> usize {
+        self.height
+    }
+
     pub fn parse(input: &str, parse_cell: impl Fn(u8) -> T) -> Self {
         let height = input.lines().count();
         let width = input.lines().next().map_or(0, str::len);
@@ -173,11 +226,34 @@ impl<T> Grid<T> {
     }
 
     pub fn get(&self, position: Position) -> Option<&T> {
+        let idx = self.index_of(position)?;
+        self.cells.get(idx)
+    }
+
+    fn index_of(&self, position: Position) -> Option<usize> {
         if position.col >= self.width || position.row >= self.height {
             return None;
         }
-        let idx = position.row * self.width + position.col;
-        self.cells.get(idx)
+        Some(position.row * self.width + position.col)
+    }
+
+    fn position_of(&self, index: usize) -> Position {
+        let row = index / self.width;
+        let col = index % self.width;
+        Position { row, col }
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (Position, &T)> {
+        self.cells
+            .iter()
+            .enumerate()
+            .map(|(index, cell)| (self.position_of(index), cell))
+    }
+}
+
+impl Grid<bool> {
+    pub fn is_true(&self, position: Position) -> bool {
+        self.get(position) == Some(&true)
     }
 }
 
@@ -231,6 +307,13 @@ mod tests {
     #[should_panic(expected = "must be as long as the first line")]
     fn parse_panics_on_ragged_input() {
         Grid::parse(RAGGED, identity);
+    }
+
+    #[test]
+    fn parse_reads_dimensions() {
+        let grid = Grid::parse(SMALL_GRID, identity);
+        assert_eq!(grid.width(), 3);
+        assert_eq!(grid.height(), 2);
     }
 
     #[test]
@@ -302,5 +385,61 @@ mod tests {
     #[test]
     fn find_byte_returns_none_when_absent() {
         assert_eq!(find_byte(SMALL_GRID, b'g'), None);
+    }
+
+    #[test]
+    fn iter_yields_cells_in_reading_order() {
+        let expected = [
+            (Position { row: 0, col: 0 }, &b'a'),
+            (Position { row: 0, col: 1 }, &b'b'),
+            (Position { row: 0, col: 2 }, &b'c'),
+            (Position { row: 1, col: 0 }, &b'd'),
+            (Position { row: 1, col: 1 }, &b'e'),
+            (Position { row: 1, col: 2 }, &b'f'),
+        ];
+        let grid = Grid::parse(SMALL_GRID, identity);
+        let yielded: Vec<(Position, &u8)> = grid.iter().collect();
+
+        assert_eq!(yielded, expected);
+    }
+
+    #[test]
+    fn offset_to_inverts_step() {
+        let start = Position { row: 1, col: 2 };
+        let target = Position { row: 0, col: 0 };
+
+        let offset = start.offset_to(target);
+        let expected_offset = Offset { row: -1, col: -2 };
+        assert_eq!(offset, expected_offset);
+
+        let offset_rev = target.offset_to(start);
+        let expected_offset_rev = Offset { row: 1, col: 2 };
+        assert_eq!(offset_rev, expected_offset_rev);
+
+        assert_eq!(start.step(start.offset_to(target)), Some(target));
+    }
+
+    #[test]
+    fn offset_rotation_matches_dir_turns() {
+        for dir in Dir4::ALL {
+            let offset = dir.offset();
+            let offset_right = offset.rotate_right();
+            let offset_left = offset.rotate_left();
+
+            assert_eq!(offset_right, dir.turn_right().offset());
+            assert_eq!(offset_left, dir.turn_left().offset());
+
+            assert_eq!(offset.rotate_right_by(1), offset_right);
+            assert_eq!(offset.rotate_left_by(1), offset_left);
+        }
+
+        // check that a 4X rotation ends up at the same position
+        let offset = Offset { row: 1, col: 3 };
+
+        let right_rot = offset.rotate_right_by(4);
+        let left_rot = offset.rotate_left_by(4);
+
+        assert_eq!(right_rot, offset);
+        assert_eq!(left_rot, right_rot);
     }
 }

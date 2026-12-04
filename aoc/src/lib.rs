@@ -1,4 +1,5 @@
 pub mod grid;
+pub mod parse;
 
 use clap::Parser;
 use std::fmt::Display;

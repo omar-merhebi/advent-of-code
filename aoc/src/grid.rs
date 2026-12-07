@@ -1,3 +1,5 @@
+use std::ops::{Add, Sub};
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Position {
     pub row: usize,
@@ -35,6 +37,22 @@ pub struct Offset {
 }
 
 impl Offset {
+    pub fn flip_horizontal(self) -> Self {
+        // mirror left/right
+        Self {
+            row: self.row,
+            col: -self.col,
+        }
+    }
+
+    pub fn flip_vertical(self) -> Self {
+        // flip upside down
+        Self {
+            row: -self.row,
+            col: self.col,
+        }
+    }
+
     pub fn rotate_right(self) -> Self {
         Self {
             row: self.col,
@@ -60,6 +78,28 @@ impl Offset {
 
     pub fn rotate_left_by(self, times: usize) -> Self {
         self.repeat_rotation(Self::rotate_left, times)
+    }
+}
+
+impl Add for Offset {
+    type Output = Self;
+
+    fn add(self, other: Self) -> Self {
+        Self {
+            row: self.row + other.row,
+            col: self.col + other.col,
+        }
+    }
+}
+
+impl Sub for Offset {
+    type Output = Self;
+
+    fn sub(self, other: Self) -> Self {
+        Self {
+            row: self.row - other.row,
+            col: self.col - other.col,
+        }
     }
 }
 

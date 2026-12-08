@@ -8,7 +8,7 @@ Solutions to [Advent of Code](https://adventofcode.com/) puzzles in Rust. Since 
 
 | Year | Progress | Days |
 |------|----------|------|
-| 2026 | `████████████░░░░░░░░░░░░░` | 6/12 |
+| 2026 | `██████████████░░░░░░░░░░░` | 7/12 |
 | 2024 | `███████████████████░░░░░░` | 19/25 |
 
 <!-- progress:end -->

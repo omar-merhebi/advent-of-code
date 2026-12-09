@@ -1,6 +1,6 @@
-use std::ops::{Add, Sub};
+use std::ops::{Add, Div, Mul, Neg, Sub};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Position {
     pub row: usize,
     pub col: usize,
@@ -30,7 +30,7 @@ fn to_signed(num: usize) -> isize {
     isize::try_from(num).expect("the grid vec cannot exceed isize::MAX bytes")
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Offset {
     pub row: isize,
     pub col: isize,
@@ -81,6 +81,15 @@ impl Offset {
     }
 }
 
+impl From<Position> for Offset {
+    fn from(p: Position) -> Self {
+        Self {
+            row: to_signed(p.row),
+            col: to_signed(p.col),
+        }
+    }
+}
+
 impl Add for Offset {
     type Output = Self;
 
@@ -99,6 +108,39 @@ impl Sub for Offset {
         Self {
             row: self.row - other.row,
             col: self.col - other.col,
+        }
+    }
+}
+
+impl Div<isize> for Offset {
+    type Output = Self;
+
+    fn div(self, rhs: isize) -> Self {
+        Self {
+            row: self.row / rhs,
+            col: self.col / rhs,
+        }
+    }
+}
+
+impl Mul<isize> for Offset {
+    type Output = Self;
+
+    fn mul(self, rhs: isize) -> Self {
+        Self {
+            row: self.row * rhs,
+            col: self.col * rhs,
+        }
+    }
+}
+
+impl Neg for Offset {
+    type Output = Self;
+
+    fn neg(self) -> Self {
+        Self {
+            row: -self.row,
+            col: -self.col,
         }
     }
 }

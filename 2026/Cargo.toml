@@ -6,6 +6,7 @@ edition = "2024"
 [dependencies]
 aoc = { version = "0.1.0", path = "../aoc" }
 itertools = "0.15.0"
+nalgebra = "0.35.0"
 
 [lints]
 workspace = true

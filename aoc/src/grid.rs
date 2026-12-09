@@ -358,6 +358,24 @@ impl<T> Grid<T> {
             .enumerate()
             .map(|(index, cell)| (self.position_of(index), cell))
     }
+
+    pub fn step(&self, position: Position, offset: Offset) -> Option<Position> {
+        let new_position = position.step(offset)?;
+        self.index_of(new_position)?;
+        Some(new_position)
+    }
+
+    pub fn neighbors4(&self, position: Position) -> impl Iterator<Item = Position> {
+        Dir4::ALL
+            .into_iter()
+            .filter_map(move |dir| self.step(position, dir.offset()))
+    }
+
+    pub fn neighbors8(&self, position: Position) -> impl Iterator<Item = Position> {
+        Dir8::ALL
+            .into_iter()
+            .filter_map(move |dir| self.step(position, dir.offset()))
+    }
 }
 
 impl Grid<bool> {
@@ -378,7 +396,7 @@ pub fn find_byte(input: &str, byte: u8) -> Option<Position> {
 mod tests {
     use super::*;
     use itertools::Itertools;
-    use std::convert::identity;
+    use std::{collections::HashSet, convert::identity};
 
     const SMALL_GRID: &str = "abc\ndef";
     const RAGGED: &str = "abc\nde";
@@ -410,6 +428,42 @@ mod tests {
         let row_too_large = grid.get(row_too_large_pos);
         assert_eq!(col_too_large, None);
         assert_eq!(row_too_large, None);
+    }
+    #[test]
+    fn grid_step_returns_none_off_grid() {
+        let grid = Grid::parse(SMALL_GRID, identity);
+
+        let test_position = Position { row: 0, col: 2 };
+
+        let move_east = grid.step(test_position, Dir4::East.offset());
+        let move_south = grid.step(test_position, Dir4::South.offset());
+
+        let expected_east: Option<Position> = None;
+        let expected_south = Some(Position { row: 1, col: 2 });
+
+        assert_eq!(move_east, expected_east);
+        assert_eq!(move_south, expected_south);
+    }
+
+    #[test]
+    fn neighbors_skip_off_grid_position() {
+        let grid = Grid::parse(SMALL_GRID, identity);
+
+        let top_left = Position { row: 0, col: 0 };
+
+        let n4: HashSet<Position> = grid.neighbors4(top_left).collect();
+        let n8: HashSet<Position> = grid.neighbors8(top_left).collect();
+
+        let n4_expected: HashSet<Position> =
+            HashSet::from([Position { row: 0, col: 1 }, Position { row: 1, col: 0 }]);
+        let n8_expected: HashSet<Position> = HashSet::from([
+            Position { row: 0, col: 1 },
+            Position { row: 1, col: 1 },
+            Position { row: 1, col: 0 },
+        ]);
+
+        assert_eq!(n4, n4_expected);
+        assert_eq!(n8, n8_expected);
     }
 
     #[test]

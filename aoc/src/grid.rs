@@ -90,6 +90,18 @@ impl From<Position> for Offset {
     }
 }
 
+impl From<Dir4> for Offset {
+    fn from(value: Dir4) -> Self {
+        value.offset()
+    }
+}
+
+impl From<Dir8> for Offset {
+    fn from(value: Dir8) -> Self {
+        value.offset()
+    }
+}
+
 impl Add for Offset {
     type Output = Self;
 
@@ -365,16 +377,26 @@ impl<T> Grid<T> {
         Some(new_position)
     }
 
-    pub fn neighbors4(&self, position: Position) -> impl Iterator<Item = Position> {
+    pub fn neighbors4(&self, position: Position) -> impl Iterator<Item = (Position, &T)> {
         Dir4::ALL
             .into_iter()
-            .filter_map(move |dir| self.step(position, dir.offset()))
+            .filter_map(move |dir| self.get_relative(position, dir))
     }
 
-    pub fn neighbors8(&self, position: Position) -> impl Iterator<Item = Position> {
+    pub fn neighbors8(&self, position: Position) -> impl Iterator<Item = (Position, &T)> {
         Dir8::ALL
             .into_iter()
-            .filter_map(move |dir| self.step(position, dir.offset()))
+            .filter_map(move |dir| self.get_relative(position, dir))
+    }
+
+    pub fn get_relative(
+        &self,
+        position: Position,
+        offset: impl Into<Offset>,
+    ) -> Option<(Position, &T)> {
+        let new_position = position.step(offset.into())?;
+        let val = self.get(new_position)?;
+        Some((new_position, val))
     }
 }
 
@@ -451,8 +473,8 @@ mod tests {
 
         let top_left = Position { row: 0, col: 0 };
 
-        let n4: HashSet<Position> = grid.neighbors4(top_left).collect();
-        let n8: HashSet<Position> = grid.neighbors8(top_left).collect();
+        let n4: HashSet<Position> = grid.neighbors4(top_left).map(|(pos, _)| pos).collect();
+        let n8: HashSet<Position> = grid.neighbors8(top_left).map(|(pos, _)| pos).collect();
 
         let n4_expected: HashSet<Position> =
             HashSet::from([Position { row: 0, col: 1 }, Position { row: 1, col: 0 }]);

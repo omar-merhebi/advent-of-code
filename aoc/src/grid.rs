@@ -183,6 +183,15 @@ impl Dir4 {
         }
     }
 
+    pub fn opposite(self) -> Self {
+        match self {
+            Self::North => Self::South,
+            Self::East => Self::West,
+            Self::South => Self::North,
+            Self::West => Self::East,
+        }
+    }
+
     fn repeat_turn(self, turn: impl Fn(Self) -> Self, times: usize) -> Self {
         let net_turns = times % Self::ALL.len();
         (0..net_turns).fold(self, |direction, _| turn(direction))
@@ -260,6 +269,19 @@ impl Dir8 {
         }
     }
 
+    pub fn opposite(self) -> Self {
+        match self {
+            Self::North => Self::South,
+            Self::NorthEast => Self::SouthWest,
+            Self::East => Self::West,
+            Self::SouthEast => Self::NorthWest,
+            Self::South => Self::North,
+            Self::SouthWest => Self::NorthEast,
+            Self::West => Self::East,
+            Self::NorthWest => Self::SouthEast,
+        }
+    }
+
     fn repeat_turn(self, turn: impl Fn(Self) -> Self, times: usize) -> Self {
         let net_turns = times % Self::ALL.len();
         (0..net_turns).fold(self, |direction, _| turn(direction))
@@ -310,6 +332,11 @@ impl<T> Grid<T> {
     pub fn get(&self, position: Position) -> Option<&T> {
         let idx = self.index_of(position)?;
         self.cells.get(idx)
+    }
+
+    pub fn get_mut(&mut self, position: Position) -> Option<&mut T> {
+        let idx = self.index_of(position)?;
+        self.cells.get_mut(idx)
     }
 
     fn index_of(&self, position: Position) -> Option<usize> {
@@ -453,6 +480,18 @@ mod tests {
             assert_eq!(dir.turn_left_by(Dir8::ALL.len()), dir);
             assert_eq!(dir.turn_right_by(1), dir.turn_right());
             assert_eq!(dir.turn_left_by(1), dir.turn_left());
+        }
+    }
+
+    #[test]
+    fn opposite_matches_half_turn() {
+        for dir in Dir4::ALL {
+            assert_eq!(dir.turn_right_by(Dir4::ALL.len() / 2), dir.opposite());
+            assert_eq!(dir, dir.opposite().opposite());
+        }
+        for dir in Dir8::ALL {
+            assert_eq!(dir.turn_right_by(Dir8::ALL.len() / 2), dir.opposite());
+            assert_eq!(dir, dir.opposite().opposite());
         }
     }
 

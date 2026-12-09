@@ -7,7 +7,8 @@ pub struct Position {
 }
 
 impl Position {
-    pub fn step(self, offset: Offset) -> Option<Self> {
+    pub fn step(self, offset: impl Into<Offset>) -> Option<Self> {
+        let offset = offset.into();
         let row = self.row.checked_add_signed(offset.row)?;
         let col = self.col.checked_add_signed(offset.col)?;
         Some(Self { row, col })
@@ -371,8 +372,8 @@ impl<T> Grid<T> {
             .map(|(index, cell)| (self.position_of(index), cell))
     }
 
-    pub fn step(&self, position: Position, offset: Offset) -> Option<Position> {
-        let new_position = position.step(offset)?;
+    pub fn step(&self, position: Position, offset: impl Into<Offset>) -> Option<Position> {
+        let new_position = position.step(offset.into())?;
         self.index_of(new_position)?;
         Some(new_position)
     }

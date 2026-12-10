@@ -1,5 +1,5 @@
 use std::fmt;
-use std::ops::{Add, Div, Mul, Neg, Sub};
+use std::ops::{Add, Div, Index, IndexMut, Mul, Neg, Sub};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Position {
@@ -365,24 +365,30 @@ impl<T> Grid<T> {
         self.cells.get_mut(idx)
     }
 
-    fn index_of(&self, position: Position) -> Option<usize> {
+    pub fn index_of(&self, position: Position) -> Option<usize> {
         if position.col >= self.width || position.row >= self.height {
             return None;
         }
         Some(position.row * self.width + position.col)
     }
 
-    fn position_of(&self, index: usize) -> Position {
+    pub fn position_of(&self, index: usize) -> Option<Position> {
         let row = index / self.width;
         let col = index % self.width;
-        Position { row, col }
+        if row >= self.height {
+            return None;
+        }
+        Some(Position { row, col })
     }
 
     pub fn iter(&self) -> impl Iterator<Item = (Position, &T)> {
-        self.cells
-            .iter()
-            .enumerate()
-            .map(|(index, cell)| (self.position_of(index), cell))
+        self.cells.iter().enumerate().map(|(index, cell)| {
+            (
+                self.position_of(index)
+                    .expect("Grid::iter should only iterate over on-grid positions"),
+                cell,
+            )
+        })
     }
 
     pub fn step(&self, position: Position, offset: impl Into<Offset>) -> Option<Position> {
@@ -429,6 +435,32 @@ impl<T: fmt::Display> fmt::Display for Grid<T> {
             writeln!(f)?;
         }
         Ok(())
+    }
+}
+
+impl<T> Index<Position> for Grid<T> {
+    type Output = T;
+    fn index(&self, position: Position) -> &Self::Output {
+        let Some(value) = self.get(position) else {
+            panic!(
+                "position out of bounds: the grid has shape (H={}, W={}) but the position is {position:?}",
+                self.height, self.width
+            );
+        };
+        value
+    }
+}
+
+impl<T> IndexMut<Position> for Grid<T> {
+    fn index_mut(&mut self, position: Position) -> &mut Self::Output {
+        let width = self.width;
+        let height = self.height;
+        let Some(value) = self.get_mut(position) else {
+            panic!(
+                "position out of bounds: the grid has shape (H={height}, W={width}) but the position is {position:?}"
+            );
+        };
+        value
     }
 }
 

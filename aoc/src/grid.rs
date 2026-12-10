@@ -407,11 +407,17 @@ impl Grid<bool> {
     }
 }
 
+/// Return the first position that a byte occurs in a grid input.
 pub fn find_byte(input: &str, byte: u8) -> Option<Position> {
-    input.lines().enumerate().find_map(|(row, line)| {
+    find_bytes(input, byte).next()
+}
+
+/// Return an iterator of all positions that a byte occurs in a grid input.
+pub fn find_bytes(input: &str, byte: u8) -> impl Iterator<Item = Position> {
+    input.lines().enumerate().flat_map(move |(row, line)| {
         line.bytes()
             .enumerate()
-            .find_map(|(col, cell)| (cell == byte).then_some(Position { row, col }))
+            .filter_map(move |(col, cell)| (cell == byte).then_some(Position { row, col }))
     })
 }
 
@@ -423,6 +429,7 @@ mod tests {
 
     const SMALL_GRID: &str = "abc\ndef";
     const RAGGED: &str = "abc\nde";
+    const REPEATED_BYTES: &str = "abc\ndef\naab\nbcc";
 
     #[test]
     fn get_returns_cell_at_position() {
@@ -575,14 +582,34 @@ mod tests {
     #[test]
     fn find_byte_returns_first_position() {
         assert_eq!(
-            find_byte(SMALL_GRID, b'e'),
-            Some(Position { row: 1, col: 1 })
+            find_byte(REPEATED_BYTES, b'b'),
+            Some(Position { row: 0, col: 1 })
+        );
+    }
+
+    #[test]
+    fn find_bytes_returns_all_positions() {
+        let expected = [
+            Position { row: 0, col: 1 },
+            Position { row: 2, col: 2 },
+            Position { row: 3, col: 0 },
+        ];
+
+        assert_eq!(
+            find_bytes(REPEATED_BYTES, b'b').collect::<Vec<Position>>(),
+            expected
         );
     }
 
     #[test]
     fn find_byte_returns_none_when_absent() {
         assert_eq!(find_byte(SMALL_GRID, b'g'), None);
+    }
+
+    #[test]
+    fn find_bytes_is_empty_when_absent() {
+        let mut found = find_bytes(SMALL_GRID, b'g');
+        assert_eq!(found.next(), None);
     }
 
     #[test]

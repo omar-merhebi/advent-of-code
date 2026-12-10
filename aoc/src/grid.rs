@@ -1,3 +1,4 @@
+use std::fmt;
 use std::ops::{Add, Div, Mul, Neg, Sub};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -333,12 +334,24 @@ impl<T> Grid<T> {
             all_same_len,
             "All lines of the input grid must be as long as the first line (first line width is {width})"
         );
+        assert!(width != 0, "The input must have nonzero width");
 
         let cells = input.lines().flat_map(str::bytes).map(parse_cell).collect();
         Self {
             cells,
             width,
             height,
+        }
+    }
+
+    pub fn full_like<U>(&self, fill_value: U) -> Grid<U>
+    where
+        U: Clone,
+    {
+        Grid {
+            cells: vec![fill_value; self.height * self.width],
+            height: self.height,
+            width: self.width,
         }
     }
 
@@ -404,6 +417,18 @@ impl<T> Grid<T> {
 impl Grid<bool> {
     pub fn is_true(&self, position: Position) -> bool {
         self.get(position) == Some(&true)
+    }
+}
+
+impl<T: fmt::Display> fmt::Display for Grid<T> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        for line in self.cells.chunks(self.width) {
+            for cell in line {
+                write!(f, "{}", cell)?;
+            }
+            writeln!(f)?;
+        }
+        Ok(())
     }
 }
 
@@ -503,10 +528,29 @@ mod tests {
     }
 
     #[test]
+    #[should_panic(expected = "must have nonzero width")]
+    fn parse_panics_on_zero_width() {
+        Grid::parse("\n", identity);
+    }
+
+    #[test]
     fn parse_reads_dimensions() {
         let grid = Grid::parse(SMALL_GRID, identity);
         assert_eq!(grid.width(), 3);
         assert_eq!(grid.height(), 2);
+    }
+
+    #[test]
+    fn full_like_copies_dims_and_fills_cells() {
+        let grid = Grid::parse(SMALL_GRID, identity);
+        let full_like = grid.full_like(false);
+
+        assert_eq!(full_like.width(), grid.width());
+        assert_eq!(full_like.height(), grid.height());
+        assert!(
+            full_like.iter().all(|(_, &value)| !value),
+            "full_like should be all false; found at least one true value"
+        );
     }
 
     #[test]

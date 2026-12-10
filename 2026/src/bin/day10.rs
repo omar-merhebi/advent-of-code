@@ -103,13 +103,7 @@ impl Region {
 
     fn remaining_lower_bound(&self, node: &[usize]) -> Option<usize> {
         node.iter()
-            .map(|&index| {
-                let pos = self
-                    .distances
-                    .position_of(index)
-                    .expect("node entries should be indices produced by Grid::index_of");
-                self.distances[pos]
-            })
+            .map(|&index| self.distances[index])
             .try_fold(0, |acc, dist| Some(acc.max(dist?)))
     }
 

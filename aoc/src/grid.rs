@@ -451,6 +451,13 @@ impl<T> Index<Position> for Grid<T> {
     }
 }
 
+impl<T> Index<usize> for Grid<T> {
+    type Output = T;
+    fn index(&self, index: usize) -> &Self::Output {
+        &self.cells[index]
+    }
+}
+
 impl<T> IndexMut<Position> for Grid<T> {
     fn index_mut(&mut self, position: Position) -> &mut Self::Output {
         let width = self.width;
@@ -461,6 +468,12 @@ impl<T> IndexMut<Position> for Grid<T> {
             );
         };
         value
+    }
+}
+
+impl<T> IndexMut<usize> for Grid<T> {
+    fn index_mut(&mut self, index: usize) -> &mut Self::Output {
+        &mut self.cells[index]
     }
 }
 

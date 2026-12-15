@@ -2,10 +2,16 @@ pub mod grid;
 pub mod math;
 pub mod parse;
 
+#[cfg(feature = "count-memory")]
+mod memory;
+
 use clap::Parser;
 use std::fmt::Display;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
+
+#[cfg(feature = "count-memory")]
+use crate::memory::{peak, reset_peak};
 
 static IS_EXAMPLE: OnceLock<bool> = OnceLock::new();
 
@@ -73,14 +79,23 @@ pub fn run<A: Display, B: Display>(
 }
 
 fn run_part<T: Display>(part: u32, input_text: &str, part_fn: fn(&str) -> T) {
+    #[cfg(feature = "count-memory")]
+    let start_mem = reset_peak();
+
     let start = std::time::Instant::now();
     let answer = part_fn(input_text);
     let duration = start.elapsed();
+
+    #[cfg(feature = "count-memory")]
+    let bytes = (peak() - start_mem) as f64;
 
     println!(
         "\nPart {part}: {answer}\nExecution time: {:.2} ms",
         duration.as_secs_f64() * 1000.0
     );
+
+    #[cfg(feature = "count-memory")]
+    println!("Peak memory: {:.2} MiB", bytes / (1024.0 * 1024.0));
 }
 
 #[inline]

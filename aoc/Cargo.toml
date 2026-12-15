@@ -11,3 +11,6 @@ workspace = true
 
 [dev-dependencies]
 itertools = "0.15.0"
+
+[features]
+count-memory = []

@@ -9,7 +9,7 @@ Solutions to [Advent of Code](https://adventofcode.com/) puzzles in Rust. Reusab
 | Year | Progress | Days |
 |------|----------|------|
 | 2026 | `█████████████████████████` | 12/12 |
-| 2024 | `███████████████████░░░░░░` | 19/25 |
+| 2024 | `████████████████████░░░░░` | 20/25 |
 
 <!-- progress:end -->
 

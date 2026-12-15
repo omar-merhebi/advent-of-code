@@ -37,6 +37,7 @@ cargo run --release -p aoc2024 --bin day01          # runs on real puzzle input 
 cargo run --release -p aoc2024 --bin day01 -- -e    # runs the example input for both parts
 cargo run --release -p aoc2024 --bin day01 -- -e 2  # runs the second example for both parts (named day01_example2.txt)
 cargo run --release -p aoc2024 --bin day01 -- -p 2  # runs the real input for part 2 only
+cargo run --release -p aoc2024 --bin day01 --features aoc/count-memory  # prints each part's peak heap memory
 ```
 
 Each run prints the solution and the execution time for each part.

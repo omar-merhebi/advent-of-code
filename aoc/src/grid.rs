@@ -81,6 +81,20 @@ impl Offset {
     pub fn rotate_left_by(self, times: usize) -> Self {
         self.repeat_rotation(Self::rotate_left, times)
     }
+
+    pub fn manhattan_length(self) -> usize {
+        let row_disp = self.row.unsigned_abs();
+        let col_disp = self.col.unsigned_abs();
+        row_disp + col_disp
+    }
+
+    pub fn l1_ball(radius: usize) -> impl Iterator<Item = Self> {
+        let radius = isize::try_from(radius).expect("radius should fit in isize");
+        (-radius..=radius).flat_map(move |row| {
+            let colmax = radius - row.abs();
+            (-colmax..=colmax).map(move |col| Self { row, col })
+        })
+    }
 }
 
 impl From<Position> for Offset {
@@ -308,6 +322,10 @@ impl Dir8 {
     pub fn turn_left_by(self, times: usize) -> Self {
         self.repeat_turn(Self::turn_left, times)
     }
+
+    pub fn is_diagonal(self) -> bool {
+        !matches!(self, Self::North | Self::East | Self::South | Self::West)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -391,6 +409,17 @@ impl<T> Grid<T> {
         })
     }
 
+    pub fn map<U>(&self, f: impl Fn(&T) -> U) -> Grid<U> {
+        let cells = self.cells.iter().map(f).collect();
+        let width = self.width;
+        let height = self.height;
+        Grid {
+            cells,
+            width,
+            height,
+        }
+    }
+
     pub fn step(&self, position: Position, offset: impl Into<Offset>) -> Option<Position> {
         let new_position = position.step(offset.into())?;
         self.index_of(new_position)?;
@@ -418,9 +447,42 @@ impl<T> Grid<T> {
         let val = self.get(new_position)?;
         Some((new_position, val))
     }
+
+    pub fn row(&self, r: usize) -> &[T] {
+        assert!(
+            r < self.height,
+            "row index out of bounds: the grid has {} row index {} was given",
+            self.height,
+            r
+        );
+        let start = r * self.width;
+        &self.cells[start..start + self.width]
+    }
 }
 
 impl Grid<bool> {
+    pub fn parse_bool(input: &str, true_bytes: &[u8], false_bytes: &[u8]) -> Self {
+        if let Some(&byte) = true_bytes.iter().find(|byte| false_bytes.contains(byte)) {
+            panic!(
+                "cannot parse the same byte as both true and false; found '{}' in true_bytes and false_bytes",
+                byte as char
+            )
+        }
+        let parser = |byte: u8| {
+            if true_bytes.contains(&byte) {
+                true
+            } else if false_bytes.contains(&byte) {
+                false
+            } else {
+                panic!(
+                    "unexpected input byte '{}'; this byte is not in true_bytes or false_bytes",
+                    byte as char
+                )
+            }
+        };
+        Self::parse(input, parser)
+    }
+
     pub fn is_true(&self, position: Position) -> bool {
         self.get(position) == Some(&true)
     }
@@ -428,9 +490,18 @@ impl Grid<bool> {
 
 impl<T: fmt::Display> fmt::Display for Grid<T> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let padding = f.width().unwrap_or_else(|| {
+            let widest = self
+                .cells
+                .iter()
+                .map(|cell| cell.to_string().len())
+                .max()
+                .unwrap_or(0);
+            if widest <= 1 { 1 } else { widest + 1 }
+        });
         for line in self.cells.chunks(self.width) {
             for cell in line {
-                write!(f, "{}", cell)?;
+                write!(f, "{:>padding$}", cell)?;
             }
             writeln!(f)?;
         }
@@ -755,5 +826,38 @@ mod tests {
 
         assert_eq!(right_rot, offset);
         assert_eq!(left_rot, right_rot);
+    }
+
+    #[test]
+    fn l1_ball_radius_one_is_center_and_4_neighbors() {
+        let l1_ball: HashSet<Offset> = Offset::l1_ball(1).collect();
+        let expected: HashSet<Offset> = std::iter::once(Offset::default())
+            .chain(Dir4::ALL.map(Dir4::offset))
+            .collect();
+        assert_eq!(l1_ball, expected);
+    }
+
+    #[test]
+    fn l1_ball_is_the_ball() {
+        for radius in 0..=5 {
+            let offsets: Vec<Offset> = Offset::l1_ball(radius).collect();
+            let offsets_dedup: HashSet<Offset> = offsets.iter().copied().collect();
+            let expected_count = (2 * radius) * (radius + 1) + 1;
+
+            assert_eq!(offsets.len(), offsets_dedup.len()); // No duplicates
+            assert_eq!(
+                offsets
+                    .iter()
+                    .find(|offset| offset.manhattan_length() > radius),
+                None
+            ); // No offset's manhattan length is bigger than radius
+            assert_eq!(offsets.len(), expected_count);
+        }
+    }
+
+    #[test]
+    fn manhattan_length_sums_abs_components() {
+        let offset = Offset { row: -3, col: 4 };
+        assert_eq!(offset.manhattan_length(), 7);
     }
 }

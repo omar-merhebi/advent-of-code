@@ -1,6 +1,6 @@
 # Advent of Code
 
-Solutions to [Advent of Code](https://adventofcode.com/) puzzles in Rust. Since 2026, reusable code is placed in a shared helper crate.
+Solutions to [Advent of Code](https://adventofcode.com/) puzzles in Rust. Reusable code is placed in a shared helper crate, `aoc/`. Solutions for 2024 days 1–19 predate the crate's grid, parsing, and math helpers and use the crate only for input loading, CLI flags, and timing.
 
 ## Progress
 
@@ -21,7 +21,7 @@ git config core.hooksPath .githooks
 
 ## Layout
 ```
-aoc/            shared helper crate for input loading, CLI flags, and timing
+aoc/            shared helper crate: input loading, CLI flags, timing, grids, parsing, math
 2024/           package aoc2024, one binary per day in src/bin/day<NN>.rs
 2026/           package aoc2026
 template.rs     starting file for a new day
